@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fortnite Runners - Sprite Collector & Trade Terminal</title>
+  
+  <!-- Tailwind CSS v4 CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Vue 3 CDN -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+
+  <!-- HTML2Canvas para exportar el álbum como imagen sin backend -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  
+  <!-- PrimeIcons para los iconos de juego -->
+  <link rel="stylesheet" href="https://unpkg.com/primeicons/primeicons.css">
+  
+  <!-- Google Fonts: Orbitron (Futurista/Gamer) y Rajdhani (Limpia/Compacta) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;800;950&family=Rajdhani:wght@500;700;900&display=swap" rel="stylesheet">
+
+  <style>
+    /* Estilos globales y personalización Fortnite */
+    body {
+      font-family: 'Rajdhani', sans-serif;
+      background-color: #08090c;
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(236, 72, 153, 0.12) 0px, transparent 50%),
+        url('http://googleusercontent.com/image_collection/image_retrieval/3193880297542560125_0');
+      background-attachment: fixed;
+      background-size: cover;
+      color: #e2e8f0;
+      overflow-x: hidden;
+    }
+
+    .fortnite-title {
+      font-family: 'Orbitron', sans-serif;
+      text-shadow: 0 0 10px rgba(139, 92, 246, 0.6), 0 0 30px rgba(139, 92, 246, 0.3);
+    }
+
+    /* Ángulos inclinados típicos de Fortnite */
+    .fortnite-slant {
+      transform: skewX(-6deg);
+    }
+    .fortnite-slant-reverse {
+      transform: skewX(6deg);
+    }
+
+    /* Efectos de brillo de rareza */
+    .glow-rare {
+      box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
+      border-color: rgba(59, 130, 246, 0.6);
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(29, 78, 216, 0.15));
+    }
+    .glow-epic {
+      box-shadow: 0 0 15px rgba(168, 85, 247, 0.35);
+      border-color: rgba(168, 85, 247, 0.6);
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(109, 40, 217, 0.15));
+    }
+    .glow-legendary {
+      box-shadow: 0 0 20px rgba(249, 115, 22, 0.4);
+      border-color: rgba(249, 115, 22, 0.6);
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(194, 65, 12, 0.15));
+    }
+    .glow-mythic {
+      box-shadow: 0 0 25px rgba(234, 179, 8, 0.5);
+      border-color: rgba(234, 179, 8, 0.7);
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(234, 179, 8, 0.2));
+      animation: mythic-pulsate 3s infinite alternate;
+    }
+
+    @keyframes mythic-pulsate {
+      0% { box-shadow: 0 0 15px rgba(234, 179, 8, 0.4); }
+      100% { box-shadow: 0 0 30px rgba(234, 179, 8, 0.7); }
+    }
+
+    /* Scrollbar estilizada */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #08090c;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #312e81;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #4f46e5;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-12">
+
+  <div id="app" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6" v-cloak>
+    
+    <!-- HEADER DE LA APP -->
+    <header class="flex flex-col md:flex-row items-center justify-between gap-4 mb-8 bg-slate-900/60 backdrop-blur-md p-6 rounded-2xl border border-white/5 relative overflow-hidden">
+      <div class="absolute inset-0 bg-gradient-to-r from-violet-600/10 to-pink-600/10 pointer-events-none"></div>
+      
+      <div class="flex items-center gap-4 relative z-10">
+        <div class="w-14 h-14 bg-gradient-to-tr from-purple-600 to-indigo-600 rounded-xl flex items-center justify-center border-2 border-indigo-400 rotate-3">
+          <i class="pi pi-sparkles text-2xl text-yellow-300 animate-pulse"></i>
+        </div>
+        <div>
+          <h1 class="text-3xl sm:text-4xl font-extrabold tracking-wider text-white fortnite-title uppercase">
+            Runners <span class="text-transparent bg-clip-text bg-gradient-to-r from-violet-400 to-pink-400">Sprites</span>
+          </h1>
+          <p class="text-slate-400 font-medium tracking-widest uppercase text-xs sm:text-sm">Álbum de Extracción & Trading • Temp 3 Cap 7</p>
+        </div>
+      </div>
+
+      <!-- ESTADÍSTICAS RÁPIDAS DEL JUGADOR -->
+      <div class="flex flex-wrap items-center gap-4 relative z-10 w-full md:w-auto justify-center md:justify-end">
+        <div class="bg-black/40 border border-white/10 px-4 py-2 rounded-lg text-center min-w-[100px]">
+          <span class="block text-xs text-slate-400 uppercase font-bold tracking-wider">Completado</span>
+          <span class="text-xl font-bold text-violet-400">{{ completionPercentage }}%</span>
+        </div>
+        <div class="bg-black/40 border border-white/10 px-4 py-2 rounded-lg text-center min-w-[100px]">
+          <span class="block text-xs text-slate-400 uppercase font-bold tracking-wider">Tengo (Owned)</span>
+          <span class="text-xl font-bold text-emerald-400">{{ ownedCount }} <span class="text-slate-500 text-sm">/ {{ sprites.length }}</span></span>
+        </div>
+        <div class="bg-black/40 border border-white/10 px-4 py-2 rounded-lg text-center min-w-[100px]">
+          <span class="block text-xs text-slate-400 uppercase font-bold tracking-wider">Sprite Dust</span>
+          <span class="text-xl font-bold text-yellow-400 flex items-center justify-center gap-1">
+            <i class="pi pi-bolt text-yellow-500"></i> {{ totalSpriteDust.toLocaleString() }}
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- DASHBOARD DE ACCIONES / SECCIÓN DE DISCORD -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+      
+      <!-- CARD DISCORD SHARE (GENERAR ENLACE) -->
+      <div class="lg:col-span-2 bg-slate-900/40 border border-white/5 p-6 rounded-2xl flex flex-col justify-between relative overflow-hidden">
+        <div class="absolute -right-12 -bottom-12 w-48 h-48 bg-indigo-500/10 rounded-full blur-3xl"></div>
+        <div>
+          <h2 class="text-xl font-black text-white uppercase tracking-wider flex items-center gap-2 mb-2">
+            <i class="pi pi-discord text-[#5865F2]"></i> Compartir Colección & Álbum
+          </h2>
+          <p class="text-slate-300 text-sm mb-4 leading-relaxed">
+            Genera un enlace instantáneo o descarga una imagen de tu progreso para fardar con tus amigos en Discord. El enlace codifica tu inventario dinámicamente: ¡no requiere bases de datos ni registros!
+          </p>
+        </div>
+        
+        <div class="flex flex-col sm:flex-row gap-3">
+          <button @click="copyShareLink" class="relative group overflow-hidden bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-bold py-3 px-6 rounded-xl transition-all duration-300 flex items-center justify-center gap-2 fortnite-slant cursor-pointer select-none">
+            <span class="fortnite-slant-reverse flex items-center gap-2">
+              <i class="pi" :class="copiedLink ? 'pi-check' : 'pi-link'"></i>
+              {{ copiedLink ? '¡Enlace Copiado!' : 'Copiar Enlace de Colección' }}
+            </span>
+          </button>
+          
+          <button @click="exportAsImage" :disabled="isExporting" class="relative group overflow-hidden bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold py-3 px-6 rounded-xl transition-all duration-300 flex items-center justify-center gap-2 fortnite-slant cursor-pointer select-none disabled:opacity-50">
+            <span class="fortnite-slant-reverse flex items-center gap-2">
+              <i class="pi" :class="isExporting ? 'pi-spin pi-spinner' : 'pi-image'"></i>
+              {{ isExporting ? 'Generando Imagen...' : 'Exportar como Imagen' }}
+            </span>
+          </button>
+
+          <button @click="toggleDiscordModal" class="bg-slate-800 hover:bg-slate-700 text-white font-bold py-3 px-6 rounded-xl border border-white/10 transition-all duration-300 flex items-center justify-center gap-2 fortnite-slant cursor-pointer select-none">
+            <span class="fortnite-slant-reverse flex items-center gap-2">
+              <i class="pi pi-copy"></i> Copiar Embed para Discord
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <!-- CARD TRADING MATCHMAKER (CÓDIGO DE AMIGOS) -->
+      <div class="bg-gradient-to-br from-[#12131a] to-[#1a1c29] border-2 border-indigo-500/20 p-6 rounded-2xl flex flex-col justify-between relative">
+        <span class="absolute -top-3 left-6 bg-indigo-600 text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded">
+          ¡Nueva Función!
+        </span>
+        <div>
+          <h2 class="text-xl font-black text-white uppercase tracking-wider flex items-center gap-2 mb-2 mt-1">
+            <i class="pi pi-arrows-alt text-teal-400 rotate-45"></i> Terminal de Trading
+          </h2>
+          <p class="text-slate-300 text-sm mb-4 leading-relaxed">
+            Pega el enlace o código que te envió tu amigo para comprobar qué espíritus podéis intercambiar mutuamente.
+          </p>
+        </div>
+        
+        <div class="space-y-3">
+          <div class="relative">
+            <input 
+              v-model="friendLinkInput" 
+              type="text" 
+              placeholder="Pega el enlace de tu amigo aquí..." 
+              class="w-full bg-black/60 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors"
+            />
+          </div>
+          <div class="flex gap-2">
+            <button @click="processFriendLink" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2 px-4 rounded-xl transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer">
+              <i class="pi pi-search"></i> Calcular Match de Tradeo
+            </button>
+            <button @click="loadDemoFriend" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 rounded-xl border border-white/5 transition-all text-xs flex items-center justify-center" title="Probar con datos de muestra">
+              Demo
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- BANNER DE TRADEO ACTIVO (MATCHMAKING ACTIVO) -->
+    <section v-if="tradingMatch" class="bg-slate-900 border-2 border-emerald-500 p-6 rounded-2xl mb-8 relative overflow-hidden animate-fade-in">
+      <div class="absolute inset-0 bg-emerald-500/5 pointer-events-none"></div>
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-2xl font-black text-emerald-400 uppercase tracking-widest flex items-center gap-2">
+          <i class="pi pi-sync animate-spin-slow"></i> ¡Resultados de Tradeo Encontrados!
+        </h3>
+        <button @click="clearMatch" class="text-slate-400 hover:text-white transition-colors cursor-pointer">
+          <i class="pi pi-times text-xl"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Lo que tú le puedes dar -->
+        <div class="bg-black/40 border border-emerald-500/20 p-4 rounded-xl">
+          <h4 class="text-sm font-black text-emerald-400 uppercase tracking-wider mb-3">
+            <i class="pi pi-arrow-up-right"></i> Espíritus que tú tienes y a tu amigo le faltan (Para Dar):
+          </h4>
+          <ul v-if="tradingMatch.youCanGive.length > 0" class="space-y-1">
+            <li v-for="s in tradingMatch.youCanGive" :key="s.id" class="flex items-center gap-2 text-sm text-slate-200">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <strong class="text-white">{{ s.name }}</strong> ({{ s.rarity }} - {{ s.variant }})
+            </li>
+          </ul>
+          <p v-else class="text-slate-500 text-sm italic">No tienes ningún espíritu duplicado o disponible que le falte a tu amigo.</p>
+        </div>
+
+        <!-- Lo que él te puede dar -->
+        <div class="bg-black/40 border border-violet-500/20 p-4 rounded-xl">
+          <h4 class="text-sm font-black text-violet-400 uppercase tracking-wider mb-3">
+            <i class="pi pi-arrow-down-left"></i> Espíritus que tu amigo tiene y tú buscas (Para Recibir):
+          </h4>
+          <ul v-if="tradingMatch.friendCanGive.length > 0" class="space-y-1">
+            <li v-for="s in tradingMatch.friendCanGive" :key="s.id" class="flex items-center gap-2 text-sm text-slate-200">
+              <span class="w-2 h-2 rounded-full bg-violet-500"></span>
+              <strong class="text-white">{{ s.name }}</strong> ({{ s.rarity }} - {{ s.variant }})
+            </li>
+          </ul>
+          <p v-else class="text-slate-500 text-sm italic">Tu amigo no tiene ningún espíritu en su colección que esté en tu Wishlist.</p>
+        </div>
+      </div>
+      
+      <div class="mt-4 p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-3">
+        <span class="text-sm text-slate-300">
+          <strong class="text-white">Tip de Extracción:</strong> Agregaos en Epic Games y entrad en escuadrones. Id a un punto de extracción seguro para realizar el traspaso físico de espíritus tirándolos al suelo de la isla.
+        </span>
+        <button @click="copyDiscordTradeMessage" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-1.5 px-4 rounded-lg text-sm transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap">
+          <i class="pi pi-discord"></i> Proponer por Discord
+        </button>
+      </div>
+    </section>
+
+    <!-- ZONA DE BUSCADOR Y FILTROS -->
+    <section class="bg-slate-900/80 backdrop-blur-md border border-white/5 rounded-2xl p-6 mb-8">
+      <div class="flex flex-col lg:flex-row gap-4 items-center justify-between">
+        
+        <!-- Búsqueda por texto -->
+        <div class="relative w-full lg:max-w-md">
+          <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+            <i class="pi pi-search text-slate-500"></i>
+          </span>
+          <input 
+            v-model="filters.search" 
+            type="text" 
+            placeholder="Buscar por nombre, tipo o efecto..." 
+            class="w-full bg-black/40 border border-white/10 rounded-xl py-3 pl-10 pr-4 text-white placeholder-slate-500 focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 transition-all text-sm"
+          />
+          <button v-if="filters.search" @click="filters.search = ''" class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-white">
+            <i class="pi pi-times"></i>
+          </button>
+        </div>
+
+        <!-- Botones de filtros rápidos por Rareza (Estilo Tabs de Fortnite) -->
+        <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-start lg:justify-end">
+          <button 
+            @click="filters.rarity = 'All'" 
+            class="px-4 py-2 rounded-lg font-bold uppercase text-xs tracking-wider transition-all cursor-pointer"
+            :class="filters.rarity === 'All' ? 'bg-indigo-600 text-white border border-indigo-400 shadow-md' : 'bg-black/30 text-slate-400 hover:text-white border border-transparent'"
+          >
+            Todos
+          </button>
+          <button 
+            @click="filters.rarity = 'Rare'" 
+            class="px-4 py-2 rounded-lg font-bold uppercase text-xs tracking-wider transition-all cursor-pointer"
+            :class="filters.rarity === 'Rare' ? 'bg-blue-600 text-white border border-blue-400 shadow-md' : 'bg-black/30 text-blue-400/80 hover:text-blue-400 border border-transparent'"
+          >
+            Raros
+          </button>
+          <button 
+            @click="filters.rarity = 'Epic'" 
+            class="px-4 py-2 rounded-lg font-bold uppercase text-xs tracking-wider transition-all cursor-pointer"
+            :class="filters.rarity === 'Epic' ? 'bg-purple-600 text-white border border-purple-400 shadow-md' : 'bg-black/30 text-purple-400/80 hover:text-purple-400 border border-transparent'"
+          >
+            Épicos
+          </button>
+          <button 
+            @click="filters.rarity = 'Legendary'" 
+            class="px-4 py-2 rounded-lg font-bold uppercase text-xs tracking-wider transition-all cursor-pointer"
+            :class="filters.rarity === 'Legendary' ? 'bg-orange-600 text-white border border-orange-400 shadow-md' : 'bg-black/30 text-orange-400/80 hover:text-orange-400 border border-transparent'"
+          >
+            Legendarios
+          </button>
+          <button 
+            @click="filters.rarity = 'Mythic'" 
+            class="px-4 py-2 rounded-lg font-bold uppercase text-xs tracking-wider transition-all cursor-pointer"
+            :class="filters.rarity === 'Mythic' ? 'bg-yellow-600 text-slate-900 border border-yellow-400 shadow-md' : 'bg-black/30 text-yellow-400 hover:text-yellow-300 border border-transparent'"
+          >
+            Míticos
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Filtros Secundarios Avanzados -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mt-4 pt-4 border-t border-white/5">
+        
+        <!-- Filtrar por variante (Normal, Gold, Gummy, Galaxy) -->
+        <div>
+          <label class="block text-xs font-black uppercase tracking-wider text-slate-400 mb-2">Variante de Espíritu</label>
+          <select v-model="filters.variant" class="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500 transition-colors">
+            <option value="All">Todas las Variantes</option>
+            <option value="Normal">Normal</option>
+            <option value="Gold">Gold (Oro)</option>
+            <option value="Gummy">Gummy (Gominola)</option>
+          </select>
+        </div>
+
+        <!-- Filtrar por tu propio estado de colección -->
+        <div>
+          <label class="block text-xs font-black uppercase tracking-wider text-slate-400 mb-2">Filtro de Tu Inventario</label>
+          <select v-model="filters.ownedStatus" class="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500 transition-colors">
+            <option value="All">Mostrar Todos los Espíritus</option>
+            <option value="Owned">Tengo en mi Inventario</option>
+            <option value="NotOwned">Me faltan (No extraídos)</option>
+            <option value="Wishlist">En mi Lista de Deseos (Wishlist)</option>
+          </select>
+        </div>
+
+        <!-- Orden de visualización -->
+        <div>
+          <label class="block text-xs font-black uppercase tracking-wider text-slate-400 mb-2">Ordenar por</label>
+          <select v-model="filters.sortBy" class="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500 transition-colors">
+            <option value="rarity-desc">Rareza: Mayor a Menor</option>
+            <option value="rarity-asc">Rareza: Menor a Mayor</option>
+            <option value="name-asc">Nombre: A - Z</option>
+          </select>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- GRID DE SPRITES -->
+    <main v-if="filteredSprites.length > 0" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+      
+      <!-- CARTA DE SPRITE (ESTILO ITEM SHOP DE FORTNITE) -->
+      <article 
+        v-for="s in filteredSprites" 
+        :key="s.id" 
+        class="border rounded-2xl p-4 flex flex-col justify-between transition-all duration-300 transform hover:-translate-y-2 relative overflow-hidden group select-none"
+        :class="getGlowClass(s.rarity)"
+      >
+        <!-- Overlay sutil de rareza en el fondo -->
+        <div class="absolute inset-0 bg-gradient-to-t from-transparent to-black/30 pointer-events-none"></div>
+
+        <!-- Cabecera de la carta -->
+        <div class="flex items-center justify-between mb-3 relative z-10">
+          <span class="text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full border bg-black/40" :class="getRarityBadgeClass(s.rarity)">
+            {{ s.rarity }}
+          </span>
+          <span v-if="s.variant !== 'Normal'" class="text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-white/10 border border-white/20 text-white">
+            {{ s.variant }}
+          </span>
+        </div>
+
+        <!-- Imagen procedimental/SVG de Espíritu (Estética Fortnite) -->
+        <div class="h-32 flex items-center justify-center relative my-2 overflow-hidden rounded-xl">
+          <!-- Aura brillante de fondo circular -->
+          <div class="absolute w-24 h-24 rounded-full filter blur-xl opacity-30 group-hover:scale-125 transition-transform duration-500" :class="getCircleGlowBg(s.rarity)"></div>
+          
+          <!-- Representación de Espíritu en SVG -->
+          <svg class="w-20 h-20 relative z-10 transition-all duration-300 group-hover:scale-110 drop-shadow-[0_0_8px_rgba(255,255,255,0.4)]" viewBox="0 0 100 100">
+            <defs>
+              <linearGradient :id="'grad-' + s.id" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" :stop-color="getSpriteColorGradient(s.type, s.variant).start" />
+                <stop offset="100%" :stop-color="getSpriteColorGradient(s.type, s.variant).end" />
+              </linearGradient>
+            </defs>
+            <!-- Cuerpo del espíritu celestial/flotante -->
+            <path :d="getSpritePath(s.type)" :fill="'url(#grad-' + s.id + ')'" />
+            <!-- Ojos celestiales brillantes -->
+            <circle cx="38" cy="45" r="4" fill="#ffffff" />
+            <circle cx="62" cy="45" r="4" fill="#ffffff" />
+            <ellipse cx="50" cy="54" rx="3" ry="2" fill="#ffffff" opacity="0.8" />
+            <path d="M 38 41 Q 42 38 45 42" stroke="#ffffff" stroke-width="1.5" fill="none" opacity="0.8" />
+            <path d="M 62 41 Q 58 38 55 42" stroke="#ffffff" stroke-width="1.5" fill="none" opacity="0.8" />
+          </svg>
+        </div>
+
+        <!-- Información de Espíritu -->
+        <div class="mt-2 mb-4 relative z-10 flex-grow">
+          <h3 class="text-xl font-black text-white uppercase tracking-wide group-hover:text-yellow-300 transition-colors line-clamp-1">
+            {{ s.name }}
+          </h3>
+          <span class="text-[11px] font-black uppercase text-indigo-400 tracking-wider">Tipo: {{ s.type }}</span>
+          <p class="text-slate-400 text-xs mt-1.5 leading-relaxed line-clamp-3">
+            {{ s.description }}
+          </p>
+        </div>
+
+        <!-- Botones de Acción (Tengo / Busco) -->
+        <div class="grid grid-cols-2 gap-2 pt-3 border-t border-white/5 relative z-10">
+          
+          <!-- Botón de extracción ("Lo tengo") -->
+          <button 
+            @click="toggleOwned(s.id)" 
+            class="flex items-center justify-center gap-1.5 py-2 px-1 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-300 cursor-pointer"
+            :class="isOwned(s.id) 
+              ? 'bg-emerald-600/20 text-emerald-400 border border-emerald-500/50 shadow-[0_0_10px_rgba(16,185,129,0.2)]' 
+              : 'bg-black/40 text-slate-500 hover:text-slate-300 hover:bg-black/60 border border-transparent'"
+          >
+            <i class="pi" :class="isOwned(s.id) ? 'pi-verified text-emerald-400 animate-bounce' : 'pi-circle'"></i>
+            Extraído
+          </button>
+
+          <!-- Botón de Wishlist ("Lo busco") -->
+          <button 
+            @click="toggleWishlist(s.id)" 
+            class="flex items-center justify-center gap-1.5 py-2 px-1 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-300 cursor-pointer"
+            :class="inWishlist(s.id) 
+              ? 'bg-sky-600/20 text-sky-400 border border-sky-500/50 shadow-[0_0_10px_rgba(56,189,248,0.2)]' 
+              : 'bg-black/40 text-slate-500 hover:text-slate-300 hover:bg-black/60 border border-transparent'"
+          >
+            <i class="pi" :class="inWishlist(s.id) ? 'pi-star-fill text-sky-400' : 'pi-star'"></i>
+            Busco
+          </button>
+
+        </div>
+
+      </article>
+
+    </main>
+
+    <!-- MENSAJE DE ESPRITES VACÍOS -->
+    <div v-else class="bg-slate-900/40 border border-white/5 p-12 rounded-2xl text-center max-w-lg mx-auto my-12">
+      <i class="pi pi-search text-5xl text-slate-600 mb-4 block"></i>
+      <h3 class="text-xl font-bold text-white mb-2">No se encontraron espíritus</h3>
+      <p class="text-slate-400 text-sm">
+        Prueba a ajustar tu búsqueda de texto o desactiva algunos de los filtros seleccionados.
+      </p>
+    </div>
+
+    <!-- MODAL COPÌAR EMBED PARA DISCORD -->
+    <div v-if="showDiscordModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="bg-slate-900 border border-indigo-500/40 rounded-2xl max-w-xl w-full p-6 relative overflow-hidden animate-fade-in">
+        <div class="absolute inset-0 bg-gradient-to-b from-indigo-500/5 to-transparent pointer-events-none"></div>
+        
+        <div class="flex items-center justify-between mb-4 relative z-10">
+          <h3 class="text-xl font-black text-white uppercase tracking-wider flex items-center gap-2">
+            <i class="pi pi-discord text-[#5865F2]"></i> Embed Formateado para Discord
+          </h3>
+          <button @click="toggleDiscordModal" class="text-slate-400 hover:text-white transition-colors cursor-pointer">
+            <i class="pi pi-times"></i>
+          </button>
+        </div>
+
+        <p class="text-slate-300 text-sm mb-4 leading-relaxed">
+          Copia este texto con formato enriquecido de Discord y pégalo directamente en el canal de tradeo de tu comunidad. Tus amigos verán tu progreso al instante en un formato impecable:
+        </p>
+
+        <!-- Bloque de código para copiar -->
+        <div class="bg-black/80 rounded-xl p-4 font-mono text-xs text-indigo-300 border border-white/10 mb-4 select-all overflow-x-auto whitespace-pre-wrap max-h-60">
+{{ generateDiscordMarkdown() }}
+        </div>
+
+        <div class="flex justify-end gap-3 relative z-10">
+          <button @click="toggleDiscordModal" class="px-5 py-2.5 rounded-xl text-sm text-slate-400 hover:text-white font-bold uppercase transition-colors cursor-pointer">
+            Cancelar
+          </button>
+          <button @click="copyDiscordMarkdown" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 px-6 rounded-xl text-sm transition-all flex items-center gap-2 cursor-pointer">
+            <i class="pi" :class="copiedDiscordMarkdown ? 'pi-check' : 'pi-copy'"></i>
+            {{ copiedDiscordMarkdown ? '¡Copiado!' : 'Copiar Texto' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ZONA OCULTA EXCLUSIVA PARA EXPORTAR EN IMAGEN (MAQUETACIÓN RETRO PREMIUM) -->
+    <div id="capture-area" class="fixed top-0 left-0 -translate-x-[9999px] -translate-y-[9999px] w-[800px] bg-[#0c0d14] border-4 border-indigo-500/60 p-8 text-white rounded-3xl" style="font-family: 'Rajdhani', sans-serif;">
+      <!-- Fondo espacial/neón para capturar -->
+      <div class="absolute inset-0 bg-radial-gradient from-violet-900/20 to-transparent pointer-events-none"></div>
+      
+      <!-- Cabecera de la Tarjeta Exportable -->
+      <div class="flex items-center justify-between border-b border-white/10 pb-6 mb-6">
+        <div>
+          <h1 class="text-3xl font-black uppercase tracking-wider text-white" style="font-family: 'Orbitron', sans-serif;">
+            RUNNERS <span class="text-violet-400">SPRITES</span>
+          </h1>
+          <p class="text-xs text-slate-400 tracking-widest uppercase">Álbum de Colección & Intercambios oficiales</p>
+        </div>
+        <div class="text-right">
+          <div class="text-xs text-slate-400 uppercase font-bold">Progreso del Álbum</div>
+          <div class="text-2xl font-black text-emerald-400">{{ completionPercentage }}% Completado</div>
+        </div>
+      </div>
+
+      <!-- Resumen en Cifras -->
+      <div class="grid grid-cols-3 gap-4 mb-6">
+        <div class="bg-black/40 border border-white/5 p-4 rounded-xl text-center">
+          <span class="block text-xs text-slate-400 uppercase font-semibold">Extraídos</span>
+          <span class="text-xl font-bold text-emerald-400">{{ ownedCount }} / {{ sprites.length }}</span>
+        </div>
+        <div class="bg-black/40 border border-white/5 p-4 rounded-xl text-center">
+          <span class="block text-xs text-slate-400 uppercase font-semibold">En Wishlist</span>
+          <span class="text-xl font-bold text-sky-400">{{ wishlistIds.length }}</span>
+        </div>
+        <div class="bg-black/40 border border-white/5 p-4 rounded-xl text-center">
+          <span class="block text-xs text-slate-400 uppercase font-semibold">Sprite Dust Acumulado</span>
+          <span class="text-xl font-bold text-yellow-400">{{ totalSpriteDust.toLocaleString() }}</span>
+        </div>
+      </div>
+
+      <!-- Mini Grid de Espíritus (Organizados por estado) -->
+      <div class="grid grid-cols-3 gap-3">
+        <div v-for="s in sprites" :key="'export-' + s.id" class="bg-[#141622] border p-3 rounded-xl flex items-center gap-3" :class="isOwned(s.id) ? 'border-emerald-500/40 bg-emerald-950/10' : inWishlist(s.id) ? 'border-sky-500/40 bg-sky-950/10' : 'border-white/5 opacity-50'">
+          
+          <div class="w-10 h-10 flex items-center justify-center rounded-lg bg-black/40 shrink-0">
+            <svg class="w-8 h-8" viewBox="0 0 100 100">
+              <path :d="getSpritePath(s.type)" :fill="isOwned(s.id) ? '#10b981' : inWishlist(s.id) ? '#0ea5e9' : '#4b5563'" />
+            </svg>
+          </div>
+
+          <div class="overflow-hidden">
+            <div class="text-xs font-bold text-white truncate">{{ s.name }}</div>
+            <div class="flex items-center gap-1.5 mt-0.5">
+              <span class="text-[8px] font-black uppercase px-1 py-0.2 rounded-sm bg-black/40 text-slate-400">{{ s.rarity }}</span>
+              <span v-if="isOwned(s.id)" class="text-[8px] font-black uppercase text-emerald-400 flex items-center gap-0.5">
+                <i class="pi pi-check-circle"></i> Tengo
+              </span>
+              <span v-else-if="inWishlist(s.id)" class="text-[8px] font-black uppercase text-sky-400 flex items-center gap-0.5">
+                <i class="pi pi-star-fill"></i> Busco
+              </span>
+              <span v-else class="text-[8px] font-black uppercase text-slate-500">Falta</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Pie de Firma de la Imagen -->
+      <div class="border-t border-white/10 mt-6 pt-4 flex items-center justify-between text-xs text-slate-500">
+        <div>Generado automáticamente con Fortnite Sprites Web App</div>
+        <div class="font-bold text-violet-400">¡Sincroniza tus intercambios hoy!</div>
+      </div>
+    </div>
+
+    <!-- NOTIFICACIÓN TOAST SUTIL -->
+    <div v-if="toast.show" class="fixed bottom-6 right-6 z-50 bg-slate-900 border-2 border-indigo-500 px-6 py-4 rounded-xl shadow-2xl flex items-center gap-3 animate-slide-up max-w-sm">
+      <div class="w-8 h-8 rounded-full bg-indigo-600/20 border border-indigo-500 flex items-center justify-center">
+        <i class="pi text-indigo-400" :class="toast.icon"></i>
+      </div>
+      <div>
+        <h4 class="text-sm font-bold text-white">{{ toast.title }}</h4>
+        <p class="text-xs text-slate-400">{{ toast.msg }}</p>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const { createApp, ref, computed, onMounted, watch } = Vue;
+
+    createApp({
+      setup() {
+        // DATOS SEED COMPLETO DE ESPÍRITUS (TEMPORADA RUNNERS CAPÍTULO 7 TEMPORADA 3)
+        const sprites = ref([
+          { id: 1, name: "Espíritu de Agua", type: "Water", rarity: "Rare", variant: "Normal", description: "Regenera tu escudo gradualmente mientras estés sumergido en agua.", price: 100 },
+          { id: 2, name: "Espíritu de Agua de Oro", type: "Water", rarity: "Rare", variant: "Gold", description: "Regenera tu escudo en el agua y otorga PE de bonificación por eliminaciones.", price: 4000 },
+          { id: 3, name: "Espíritu de Agua Gummy", type: "Water", rarity: "Rare", variant: "Gummy", description: "Regenera tu escudo en el agua y duplica la velocidad de recolección de Sprite Dust.", price: 4000 },
+          { id: 4, name: "Espíritu de Tierra", type: "Earth", rarity: "Rare", variant: "Normal", description: "Aumenta ligeramente tu velocidad de movimiento al esprintar por terreno natural.", price: 100 },
+          { id: 5, name: "Espíritu de Tierra de Oro", type: "Earth", rarity: "Rare", variant: "Gold", description: "Mayor velocidad en terreno natural y los cofres enterrados brillan a través de las estructuras.", price: 4000 },
+          { id: 6, name: "Espíritu de Fuego", type: "Fire", rarity: "Rare", variant: "Normal", description: "Inmune al daño por fuego ambiental y tus ataques cuerpo a cuerpo pueden prender estructuras.", price: 100 },
+          { id: 7, name: "Espíritu de Fuego Gummy", type: "Fire", rarity: "Rare", variant: "Gummy", description: "Inmunidad al fuego y provoca una pequeña explosión ígnea al romper tu escudo.", price: 4000 },
+          { id: 8, name: "Espíritu de Patito", type: "Duck", rarity: "Epic", variant: "Normal", description: "Regenera 5 de escudo por segundo a ti y a tu escuadrón cercano mientras haces un gesto (emote).", price: 3000 },
+          { id: 9, name: "Espíritu de Patito de Oro", type: "Duck", rarity: "Epic", variant: "Gold", description: "Regeneración por gestos aumentada. Suelta 50 barras de oro aleatoriamente al terminar un baile.", price: 6000 },
+          { id: 10, name: "Espíritu Fantasma", type: "Ghost", rarity: "Epic", variant: "Normal", description: "Te vuelves parcialmente invisible y reduces el ruido de tus pasos al agacharte inmóvil por 3 segundos.", price: 3000 },
+          { id: 11, name: "Espíritu Fantasma Gummy", type: "Ghost", rarity: "Epic", variant: "Gummy", description: "Invisibilidad al agacharte. Al recibir daño bajo este estado, realizas un parpadeo (dash) hacia adelante.", price: 6000 },
+          { id: 12, name: "Espíritu Demonio", type: "Demon", rarity: "Epic", variant: "Normal", description: "Otorga un subidón de daño del 10% durante 5 segundos inmediatamente después de conseguir una eliminación.", price: 3000 },
+          { id: 13, name: "Espíritu Demonio de Oro", type: "Demon", rarity: "Epic", variant: "Gold", description: "Subidón de daño tras eliminación que además recarga instantáneamente el cargador de tu arma activa.", price: 6000 },
+          { id: 14, name: "Espíritu Rey", type: "King", rarity: "Legendary", variant: "Normal", description: "Aumenta la salud máxima de las estructuras que construyes en un 25%.", price: 5000 },
+          { id: 15, name: "Espíritu Rey de Oro", type: "King", rarity: "Legendary", variant: "Gold", description: "Estructuras más fuertes y repara automáticamente tus construcciones dañadas a cambio de Sprite Dust.", price: 10000 },
+          { id: 16, name: "Espíritu Punk", type: "Punk", rarity: "Legendary", variant: "Normal", description: "Reduce el tiempo de recarga de todas las armas de rareza Épica o superior en un 15%.", price: 5000 },
+          { id: 17, name: "Espíritu Punk Gummy", type: "Punk", rarity: "Legendary", variant: "Gummy", description: "Recarga de armas más rápida y añade un efecto de retroceso (knockback) a tus disparos de escopeta.", price: 10000 },
+          { id: 18, name: "Espíritu de Ensueño", type: "Dream", rarity: "Legendary", variant: "Normal", description: "Muestra la ubicación del siguiente círculo de la tormenta en tu minimapa desde el inicio de la fase actual.", price: 5000 },
+          { id: 19, name: "Espíritu de Ensueño de Oro", type: "Dream", rarity: "Legendary", variant: "Gold", description: "Revela la tormenta y marca en el mapa el punto de extracción de Sprites activo más cercano.", price: 10000 },
+          { id: 20, name: "Espíritu del Punto Cero", type: "Zero Point", rarity: "Mythic", variant: "Normal", description: "Genera un miniescudo de burbuja protectora a tu alrededor cada vez que consumes un objeto de curación.", price: 7500 },
+          { id: 21, name: "El Cacahuete Quemado", type: "The Burnt Peanut", rarity: "Mythic", variant: "Normal", description: "Habilidad secreta: Al caer derribado (knocked), dejas caer un rastro de ceniza explosiva que aleja a los enemigos.", price: 7500 }
+        ]);
+
+        // ESTADO DE LA APLICACIÓN
+        const ownedIds = ref([]);
+        const wishlistIds = ref([]);
+        
+        // FILTROS
+        const filters = ref({
+          search: "",
+          rarity: "All",
+          variant: "All",
+          ownedStatus: "All",
+          sortBy: "rarity-desc"
+        });
+
+        // ESTADO DE DISCORD Y COPIADO
+        const copiedLink = ref(false);
+        const copiedDiscordMarkdown = ref(false);
+        const showDiscordModal = ref(false);
+        const isExporting = ref(false);
+        
+        // TERMINAL DE TRADING
+        const friendLinkInput = ref("");
+        const tradingMatch = ref(null);
+
+        // NOTIFICACIONES
+        const toast = ref({
+          show: false,
+          title: "",
+          msg: "",
+          icon: "pi-check"
+        });
+
+        const showToast = (title, msg, icon = "pi-check") => {
+          toast.value = { show: true, title, msg, icon };
+          setTimeout(() => { toast.value.show = false; }, 3000);
+        };
+
+        // FUNCIÓN AUXILIAR DE COPIADO ULTRACOMPATIBLE PARA IFRAMES (CAMPUS GUARDRAIL)
+        const executeCopy = (text) => {
+          const textArea = document.createElement("textarea");
+          textArea.value = text;
+          textArea.style.position = "fixed";
+          document.body.appendChild(textArea);
+          textArea.focus();
+          textArea.select();
+          let success = false;
+          try {
+            success = document.execCommand('copy');
+          } catch (err) {
+            console.error('No se pudo copiar de forma nativa', err);
+          }
+          document.body.removeChild(textArea);
+          return success;
+        };
+
+        // PERSISTENCIA LOCAL Y LECTURA DE URL PARAMS (CONEXIÓN ENLACE DISCORD)
+        onMounted(() => {
+          const urlParams = new URLSearchParams(window.location.search);
+          const sharedOwned = urlParams.get('owned');
+          const sharedWish = urlParams.get('wish');
+
+          if (sharedOwned || sharedWish) {
+            if (sharedOwned) ownedIds.value = sharedOwned.split('.').map(Number).filter(n => !isNaN(n));
+            if (sharedWish) wishlistIds.value = sharedWish.split('.').map(Number).filter(n => !isNaN(n));
+            showToast("Colección Cargada", "Estás viendo una configuración compartida por URL.", "pi-share-alt");
+          } else {
+            const savedOwned = localStorage.getItem('fortnite-sprites-owned');
+            const savedWish = localStorage.getItem('fortnite-sprites-wish');
+            if (savedOwned) ownedIds.value = JSON.parse(savedOwned);
+            if (savedWish) wishlistIds.value = JSON.parse(savedWish);
+          }
+        });
+
+        // Guardar cambios automáticamente en LocalStorage
+        watch(ownedIds, (newVal) => {
+          localStorage.setItem('fortnite-sprites-owned', JSON.stringify(newVal));
+        }, { deep: true });
+
+        watch(wishlistIds, (newVal) => {
+          localStorage.setItem('fortnite-sprites-wish', JSON.stringify(newVal));
+        }, { deep: true });
+
+        // COMPUTED PROPERTIES (ESTADÍSTICAS)
+        const ownedCount = computed(() => ownedIds.value.length);
+        const completionPercentage = computed(() => {
+          if (sprites.value.length === 0) return 0;
+          return Math.round((ownedCount.value / sprites.value.length) * 100);
+        });
+
+        const totalSpriteDust = computed(() => {
+          return sprites.value
+            .filter(s => ownedIds.value.includes(s.id))
+            .reduce((total, sprite) => total + sprite.price, 0);
+        });
+
+        // CONTROL DE INTERFAZ DEL CATÁLOGO
+        const isOwned = (id) => ownedIds.value.includes(id);
+        const inWishlist = (id) => wishlistIds.value.includes(id);
+
+        const toggleOwned = (id) => {
+          const index = ownedIds.value.indexOf(id);
+          if (index > -1) {
+            ownedIds.value.splice(index, 1);
+            showToast("Espíritu Archivado", "Se ha removido el espíritu de tu inventario.", "pi-info-circle");
+          } else {
+            ownedIds.value.push(id);
+            const wishIndex = wishlistIds.value.indexOf(id);
+            if (wishIndex > -1) wishlistIds.value.splice(wishIndex, 1);
+            showToast("¡Espíritu Extraído!", "Se ha registrado en tu colección con éxito.", "pi-check-circle");
+          }
+        };
+
+        const toggleWishlist = (id) => {
+          const index = wishlistIds.value.indexOf(id);
+          if (index > -1) {
+            wishlistIds.value.splice(index, 1);
+            showToast("Removido de Deseos", "Se removió de tu wishlist.", "pi-info-circle");
+          } else {
+            wishlistIds.value.push(id);
+            const ownedIndex = ownedIds.value.indexOf(id);
+            if (ownedIndex > -1) ownedIds.value.splice(ownedIndex, 1);
+            showToast("Búsqueda Activada", "Añadido a tu wishlist de intercambio.", "pi-star-fill");
+          }
+        };
+
+        // COMPORTAMIENTOS DE FILTRADO Y ORDENACIÓN
+        const filteredSprites = computed(() => {
+          let list = [...sprites.value];
+
+          if (filters.value.search) {
+            const query = filters.value.search.toLowerCase();
+            list = list.filter(s => 
+              s.name.toLowerCase().includes(query) || 
+              s.type.toLowerCase().includes(query) || 
+              s.description.toLowerCase().includes(query)
+            );
+          }
+
+          if (filters.value.rarity !== "All") {
+            list = list.filter(s => s.rarity === filters.value.rarity);
+          }
+
+          if (filters.value.variant !== "All") {
+            list = list.filter(s => s.variant === filters.value.variant);
+          }
+
+          if (filters.value.ownedStatus === "Owned") {
+            list = list.filter(s => ownedIds.value.includes(s.id));
+          } else if (filters.value.ownedStatus === "NotOwned") {
+            list = list.filter(s => !ownedIds.value.includes(s.id));
+          } else if (filters.value.ownedStatus === "Wishlist") {
+            list = list.filter(s => wishlistIds.value.includes(s.id));
+          }
+
+          if (filters.value.sortBy === "name-asc") {
+            list.sort((a, b) => a.name.localeCompare(b.name));
+          } else {
+            const rarityWeight = { "Rare": 1, "Epic": 2, "Legendary": 3, "Mythic": 4 };
+            list.sort((a, b) => {
+              const weightA = rarityWeight[a.rarity] || 0;
+              const weightB = rarityWeight[b.rarity] || 0;
+              return filters.value.sortBy === "rarity-desc" ? weightB - weightA : weightA - weightB;
+            });
+          }
+
+          return list;
+        });
+
+        // ESTILOS DINÁMICOS DE LAS TARJETAS (ESTÉTICA DE RAREZA FORTNITE)
+        const getGlowClass = (rarity) => {
+          if (rarity === "Rare") return "glow-rare border-blue-500/20";
+          if (rarity === "Epic") return "glow-epic border-purple-500/20";
+          if (rarity === "Legendary") return "glow-legendary border-orange-500/20";
+          if (rarity === "Mythic") return "glow-mythic border-yellow-500/30 animate-pulse-slow";
+          return "border-white/5 bg-slate-900";
+        };
+
+        const getRarityBadgeClass = (rarity) => {
+          if (rarity === "Rare") return "bg-blue-600/20 border-blue-400/30 text-blue-400";
+          if (rarity === "Epic") return "bg-purple-600/20 border-purple-400/30 text-purple-400";
+          if (rarity === "Legendary") return "bg-orange-600/20 border-orange-400/30 text-orange-400";
+          if (rarity === "Mythic") return "bg-yellow-600/30 border-yellow-400/40 text-yellow-300";
+          return "bg-slate-800 text-slate-300";
+        };
+
+        const getCircleGlowBg = (rarity) => {
+          if (rarity === "Rare") return "bg-blue-500";
+          if (rarity === "Epic") return "bg-purple-500";
+          if (rarity === "Legendary") return "bg-orange-500";
+          if (rarity === "Mythic") return "bg-yellow-500";
+          return "bg-slate-500";
+        };
+
+        const getSpriteColorGradient = (type, variant) => {
+          if (variant === "Gold") {
+            return { start: "#fbbf24", end: "#d97706" };
+          }
+          if (variant === "Gummy") {
+            return { start: "#f472b6", end: "#ec4899" };
+          }
+          
+          const typesColors = {
+            "Water": { start: "#60a5fa", end: "#2563eb" },
+            "Earth": { start: "#34d399", end: "#059669" },
+            "Fire": { start: "#f87171", end: "#dc2626" },
+            "Duck": { start: "#fbbf24", end: "#eab308" },
+            "Ghost": { start: "#a78bfa", end: "#7c3aed" },
+            "Demon": { start: "#4b5563", end: "#1f2937" },
+            "King": { start: "#fb7185", end: "#e11d48" },
+            "Punk": { start: "#2dd4bf", end: "#0d9488" },
+            "Dream": { start: "#f472b6", end: "#8b5cf6" },
+            "Zero Point": { start: "#818cf8", end: "#4f46e5" },
+            "The Burnt Peanut": { start: "#b45309", end: "#78350f" }
+          };
+
+          return typesColors[type] || { start: "#94a3b8", end: "#475569" };
+        };
+
+        const getSpritePath = (type) => {
+          const paths = {
+            "Water": "M 50 15 Q 75 40 75 70 Q 50 90 25 70 Q 25 40 50 15 Z",
+            "Fire": "M 50 15 Q 65 35 60 55 Q 75 60 70 80 Q 50 95 30 80 Q 25 60 40 55 Z",
+            "Ghost": "M 50 15 Q 75 15 75 60 Q 75 85 50 90 Q 25 85 25 60 Q 25 15 50 15 Z",
+            "Zero Point": "M 50 15 A 35 35 0 1 0 50 85 A 35 35 0 1 0 50 15 M 50 25 A 25 25 0 1 1 50 75 A 25 25 0 1 1 50 25",
+            "Earth": "M 50 15 Q 85 30 75 65 Q 50 90 25 65 Q 15 30 50 15 Z"
+          };
+          return paths[type] || "M 50 15 C 80 15 80 85 50 85 C 20 85 20 15 50 15 Z";
+        };
+
+        // ENLACES COMPARTIBLES DE DISCORD Y LOGICA DE URL
+        const generateShareUrl = () => {
+          const base = window.location.origin + window.location.pathname;
+          const owned = ownedIds.value.length > 0 ? `?owned=${ownedIds.value.join('.')}` : '';
+          const wish = wishlistIds.value.length > 0 ? `${owned ? '&' : '?'}wish=${wishlistIds.value.join('.')}` : '';
+          return `${base}${owned}${wish}`;
+        };
+
+        const copyShareLink = () => {
+          const url = generateShareUrl();
+          if (executeCopy(url)) {
+            copiedLink.value = true;
+            showToast("¡Enlace Copiado!", "Compártelo en tu servidor de Discord.", "pi-link");
+            setTimeout(() => { copiedLink.value = false; }, 2000);
+          }
+        };
+
+        const toggleDiscordModal = () => {
+          showDiscordModal.value = !showDiscordModal.value;
+        };
+
+        // EXPORTACIÓN A IMAGEN
+        const exportAsImage = () => {
+          isExporting.value = true;
+          showToast("Procesando Tarjeta", "Preparando el render de tu álbum estático...", "pi-image");
+          
+          // Dar tiempo a Vue para asegurar que el DOM off-screen se actualiza
+          setTimeout(() => {
+            const captureArea = document.getElementById("capture-area");
+            
+            html2canvas(captureArea, {
+              backgroundColor: "#0c0d14",
+              scale: 2, // Aumenta calidad
+              useCORS: true,
+              logging: false
+            }).then(canvas => {
+              const image = canvas.toDataURL("image/png");
+              
+              // Disparar descarga automática en navegador
+              const link = document.createElement("a");
+              link.download = `Fortnite_Sprites_${ownedCount.value}_extraidos.png`;
+              link.href = image;
+              link.click();
+              
+              showToast("¡Imagen Descargada!", "Súbela directamente a Discord para presumir.", "pi-image");
+              isExporting.value = false;
+            }).catch(err => {
+              console.error(err);
+              showToast("Error", "No se pudo generar el archivo de imagen.", "pi-exclamation-circle");
+              isExporting.value = false;
+            });
+          }, 300);
+        };
+
+        // Generar un bloque de código Markdown con aspecto visual premium para pegar en Discord
+        const generateDiscordMarkdown = () => {
+          const ownedNames = sprites.value
+            .filter(s => ownedIds.value.includes(s.id))
+            .map(s => `• ${s.name} (${s.rarity} - ${s.variant})`);
+          
+          const wishNames = sprites.value
+            .filter(s => wishlistIds.value.includes(s.id))
+            .map(s => `• ${s.name} (${s.rarity} - ${s.variant})`);
+
+          return `>>> **🎮 FORTNITE RUNNERS - REGISTRO DE ESPÍRITUS 🎮**
+
+👤 *Colección Oficial de ${ownedCount.value}/${sprites.value.length} Espíritus extraídos de la isla.*
+⚡ *Nivel de Energía Sprite Dust: ${totalSpriteDust.value.toLocaleString()} pts.*
+
+🟩 **ESPÍRITUS DISPONIBLES PARA TRADEO (TENGO):**
+${ownedNames.length > 0 ? ownedNames.slice(0, 8).join('\n') + (ownedNames.length > 8 ? `\n... y ${ownedNames.length - 8} más` : '') : '• Ninguno registrado aún.'}
+
+🟦 **ESPÍRITUS EN BUSCA Y CAPTURA (WISHLIST):**
+${wishNames.length > 0 ? wishNames.slice(0, 8).join('\n') + (wishNames.length > 8 ? `\n... y ${wishNames.length - 8} más` : '') : '• ¡Colección completa, no busco ninguno!'}
+
+🔗 **¡Haz Match de Tradeo interactivo conmigo aquí!**
+${generateShareUrl()}`;
+        };
+
+        const copyDiscordMarkdown = () => {
+          const text = generateDiscordMarkdown();
+          if (executeCopy(text)) {
+            copiedDiscordMarkdown.value = true;
+            showToast("Markdown Copiado", "Listo para pegar en tu chat de Discord.", "pi-discord");
+            setTimeout(() => { 
+              copiedDiscordMarkdown.value = false;
+              showDiscordModal.value = false;
+            }, 1500);
+          }
+        };
+
+        // LÓGICA DE TRADING MATCHMAKER (SIMULACIÓN Y CÁLCULO)
+        const processFriendLink = () => {
+          if (!friendLinkInput.value) {
+            showToast("Enlace Vacío", "Por favor, pega un enlace válido primero.", "pi-exclamation-triangle");
+            return;
+          }
+
+          try {
+            const url = new URL(friendLinkInput.value);
+            const params = new URLSearchParams(url.search);
+            const friendOwnedStr = params.get('owned') || '';
+            const friendWishStr = params.get('wish') || '';
+
+            const friendOwnedIds = friendOwnedStr.split('.').map(Number).filter(n => !isNaN(n) && n > 0);
+            const friendWishIds = friendWishStr.split('.').map(Number).filter(n => !isNaN(n) && n > 0);
+
+            const youCanGive = sprites.value.filter(s => ownedIds.value.includes(s.id) && friendWishIds.includes(s.id));
+            const friendCanGive = sprites.value.filter(s => friendOwnedIds.includes(s.id) && wishlistIds.value.includes(s.id));
+
+            tradingMatch.value = {
+              youCanGive,
+              friendCanGive
+            };
+
+            showToast("Match Encontrado", "Se han analizado las colecciones perfectamente.", "pi-sync");
+          } catch (e) {
+            showToast("Formato Inválido", "Asegúrate de pegar un enlace válido de esta app.", "pi-exclamation-circle");
+          }
+        };
+
+        const loadDemoFriend = () => {
+          const origin = window.location.origin + window.location.pathname;
+          friendLinkInput.value = `${origin}?owned=2.8.14.20&wish=1.10.16`;
+          processFriendLink();
+        };
+
+        const clearMatch = () => {
+          tradingMatch.value = null;
+          friendLinkInput.value = "";
+        };
+
+        const copyDiscordTradeMessage = () => {
+          if (!tradingMatch.value) return;
+
+          const giveNames = tradingMatch.value.youCanGive.map(s => s.name).join(', ');
+          const receiveNames = tradingMatch.value.friendCanGive.map(s => s.name).join(', ');
+
+          const message = `>>> **💥 PROPUESTA DE INTERCAMBIO INSTANTÁNEO 💥**
+🤝 He analizado nuestras listas de Espíritus en la app:
+🎁 **Te ofrezco:** ${giveNames || 'Otros espíritus de mi catálogo'}
+🔮 **A cambio de:** ${receiveNames || 'Tus espíritus sobrantes'}
+
+¡Hablemos para coordinar la extracción en partida! 🎮`;
+
+          if (executeCopy(message)) {
+            showToast("Mensaje de Tradeo Copiado", "Listo para negociar en Discord.", "pi-comments");
+          }
+        };
+
+        return {
+          sprites,
+          ownedIds,
+          wishlistIds,
+          filters,
+          filteredSprites,
+          ownedCount,
+          completionPercentage,
+          totalSpriteDust,
+          isOwned,
+          inWishlist,
+          toggleOwned,
+          toggleWishlist,
+          getGlowClass,
+          getRarityBadgeClass,
+          getCircleGlowBg,
+          getSpriteColorGradient,
+          getSpritePath,
+          copiedLink,
+          copyShareLink,
+          showDiscordModal,
+          toggleDiscordModal,
+          generateDiscordMarkdown,
+          copiedDiscordMarkdown,
+          copyDiscordMarkdown,
+          friendLinkInput,
+          processFriendLink,
+          loadDemoFriend,
+          tradingMatch,
+          clearMatch,
+          copyDiscordTradeMessage,
+          toast,
+          exportAsImage,
+          isExporting
+        };
+      }
+    }).mount('#app');
+  </script>
+
+</body>
+</html>
